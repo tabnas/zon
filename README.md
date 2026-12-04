@@ -4,6 +4,7 @@
 [![npm](https://tabnas.github.io/status/badges/zon-npm.svg)](https://www.npmjs.com/package/@tabnas/zon)
 [![CI](https://github.com/tabnas/zon/actions/workflows/ci.yml/badge.svg)](https://github.com/tabnas/zon/actions/workflows/ci.yml)
 [![go](https://tabnas.github.io/status/badges/zon-go.svg)](https://pkg.go.dev/github.com/tabnas/zon/go)
+[![crates.io](https://tabnas.github.io/status/badges/zon-crate.svg)](https://crates.io/crates/tabnas-zon)
 [![tabnas standard](https://tabnas.github.io/status/badges/zon-standard.svg)](https://tabnas.github.io/status/)
 <!-- /tabnas-badges -->
 
