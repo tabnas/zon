@@ -2,10 +2,10 @@
 // introspection plugin, the Rust half of ts/test/debug-model.test.ts.
 //
 // The TypeScript suite resolves @tabnas/debug dynamically and SKIPS when
-// it is absent. Here tabnas-debug is a dev-dependency on the sibling
-// checkout, like every other crate this port takes, so the test FAILS to
-// build when the checkout is missing rather than reporting green having
-// run nothing, which is the rule the rest of this suite lives by.
+// it is absent. Here tabnas-debug is a dev-dependency from crates.io, like
+// every other crate this port takes, so the test always builds and runs,
+// and it FAILS rather than reporting green having run nothing, which is
+// the rule the rest of this suite lives by.
 
 use tabnas::Tabnas;
 use tabnas_debug::{apply, model, DebugOptions};

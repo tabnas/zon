@@ -28,7 +28,7 @@ parity rules), see [`AGENTS.md`](AGENTS.md).
 | **node:test + dist layout** | Tests are authored in TS under `ts/test/*.test.ts`, compiled to `dist-test/`, run with `node --test "dist-test/*.test.js"`. `src` → `dist`, `test` → `dist-test`. No bundler, no jest. |
 | **doc-examples harness** | `ts/test/doc-examples.test.ts` is identical across tabnas repos. It scans markdown, runs ` ```js ` blocks that contain a `// =>` assertion, and checks each `<expr> // => <expected>`. Keep it; your README examples become tests for free. |
 | **Diataxis doc set** | `ts/doc/{tutorial,guide,reference,concepts}.md` (+ `go/doc/`). One file per quadrant, per runtime. Rewrite the prose; keep the four-file shape. |
-| **Makefile / CI shape** | Root `Makefile` wraps all three runtimes (`build`/`test`/`clean`/`reset`, `publish-ts`, `publish-go V=x.y.z`, `tags-go`). `.github/workflows/ci.yml` calls the org-shared `polyglot-ci.yml` with this repository's `deps`, and `.github/workflows/release.yml` releases. Reuse the structure; swap the package name. |
+| **Makefile / CI shape** | Root `Makefile` wraps all three runtimes (`build`/`test`/`clean`/`reset`, `publish-ts`, `publish-go V=x.y.z`, `tags-go`). `.github/workflows/ci.yml` calls the org-shared `polyglot-ci.yml` with no `deps`, so CI installs every dependency from the registries as a consumer does, and `.github/workflows/release.yml` releases. Reuse the structure; swap the package name. |
 | **package.json conventions** | Engine deps (`@tabnas/parser`, and `@tabnas/jsonic`/`@tabnas/abnf` if you base on one) are **`peerDependencies`** with the deliberately empty range `">=0"` — the descriptor generator reads the peer *keys*, and the ranges say nothing — each mirrored as a `"*"` **devDependency**. `@tabnas/debug`, `@tabnas/railroad` and `@tabnas/support` are dev-only `"*"` entries. **No `file:` paths**: monorepo wiring lives outside `package.json` (see §4). `engines.node` is `>=24`. |
 
 ### ZON-specific — rewrite for your format
@@ -276,6 +276,11 @@ modules directly with **no `replace` directive**, so `go build ./... && go
 test ./...` resolves them from the module proxy in a bare checkout;
 `make link`'s `go.work` is what redirects Go to the sibling trees in the
 monorepo layout.
+
+**Nor does Rust.** `rs/Cargo.toml` names each `tabnas-*` crate by its
+crates.io version, and the committed `rs/Cargo.lock` records the
+resolution, so `cargo test` in a bare checkout fetches them from
+crates.io. A Cargo `path` to a sibling checkout is never committed.
 
 ### Node engine
 

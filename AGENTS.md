@@ -63,6 +63,30 @@ script or loop you write, and anything sent to the background.
 
 A quick command that finishes within 30 seconds needs nothing extra.
 
+## Core principle: every port depends on published releases
+
+**Every port depends only on published releases of its dependencies.**
+This is the maintainer's instruction: "for all ports, ts,go,rs, each
+repo MUST use public published versions of deps". It covers TypeScript,
+Go and Rust alike, and every manifest this repository commits:
+
+- **A committed manifest names a published version**: an npm range that
+  the npm registry resolves, a Go module version on the module proxy, a
+  crates.io version. Never a `file:`, `link:` or `portal:` specifier or
+  a bare path, a `replace` that leaves this repository, a committed
+  `go.work`, or a Cargo `path` that leaves this repository. A path inside
+  this repository, to a harness or a benchmark of its own, names no
+  other repository and stays.
+- **CI resolves what a consumer resolves.** Every workflow builds and
+  tests this repository against the registries, at the versions its
+  manifests and lockfiles name. None clones, links or builds another
+  repository in place of a dependency.
+- **A change in another repository arrives by its release.** It is
+  published there first, and this repository's manifest then moves to
+  that release, its latest, as the first core principle has it. A
+  sibling checkout linked for local work is never committed, and a test
+  passed against one says nothing of what a consumer installs.
+
 ## What this project is
 
 `@tabnas/zon` is a **grammar plugin** that parses
@@ -285,7 +309,7 @@ field-name test in [`ts/test/zon.test.ts`](ts/test/zon.test.ts) and
 |---|---|
 | [`ts/`](ts/) | **Canonical** TypeScript implementation — the `@tabnas/zon` package. Plugin in `src/zon.ts`. Peer-depends on `@tabnas/jsonic` and `@tabnas/parser`. No CLI. |
 | [`go/`](go/) | Go port — `github.com/tabnas/zon/go` (`const VERSION` in `go/zon.go`). Plugin `Zon` plus `MakeJsonic` / `Parse` helpers. Requires the published `github.com/tabnas/parser/go`, imported as `tabnas` for the engine's types (`tabnas.Tabnas`, `tabnas.Rule`, `tabnas.Options`, …), and `github.com/tabnas/jsonic/go` for jsonic's own `jsonic.Make`, which builds the base engine in `MakeJsonic` and reads the grammar text (no `replace` directive). |
-| [`rs/`](rs/) | Rust port: the `tabnas-zon` crate (library `tabnas_zon`, `pub const VERSION` in `rs/src/lib.rs`), a plugin for the Rust `tabnas` engine over the `tabnas-jsonic` grammar. Supplies `zon` / `plugin()` (the engine plugin), typed `ZonOptions`, and `make` / `make_with` / `parse` / `parse_with`. Depends on sibling `tabnas/parser`, `tabnas/jsonic` (which takes `tabnas/json` by path) and (tests only) `tabnas/support` and `tabnas/debug` checkouts via Cargo `path` dependencies. `rs/AGENTS.md` has the crate-specific hazards. |
+| [`rs/`](rs/) | Rust port: the `tabnas-zon` crate (library `tabnas_zon`, `pub const VERSION` in `rs/src/lib.rs`), a plugin for the Rust `tabnas` engine over the `tabnas-jsonic` grammar. Supplies `zon` / `plugin()` (the engine plugin), typed `ZonOptions`, and `make` / `make_with` / `parse` / `parse_with`. Depends on the published crates `tabnas-parser`, `tabnas-jsonic` (which brings `tabnas-json`) and (tests only) `tabnas-support` and `tabnas-debug`, from crates.io. `rs/AGENTS.md` has the crate-specific hazards. |
 | [`alchemy/render.alc`](alchemy/render.alc) | **ZON's render**, an [alchemy](https://github.com/tabnas/alchemy) library whose entry point `zon-render` writes a tree's events as one ZON document: a struct or tuple literal per container, every field name in the quoted identifier form `.@"name"`, strings double-quoted with Zig's escapes. What ZON has no form for is written by a convention, never refused. Every field name is written by one that keeps names apart: the empty name, which ZON has no field name for, as `$empty`; a name holding U+0000, the one character Zig's `@"..."` identifiers refuse, as `$json:` followed by its JSON-quoted form; a name that begins with `$` with one more `$` in front (`$empty` as `$$empty`, `$big` as `$$big`); any other name as it is. The reverse reads `$empty` as the empty name, `$json:` and a text as the string the text spells, `$$` and a rest as `$` and the rest, and any other name as it is. An object holding `$big` is written as a struct, its field `$$big`, unless it is the reader's own big integer, which is written as the integer: an object whose only member `$big` holds a string of `0` to `9` and `-` that alchemy's `number` reads (`is-number`), other than `-0`. So `{"$big": "1-2"}`, `"01"`, `"-0"` and `"-"` are structs, never an integer ZON refuses. [`test/spec/render.tsv`](test/spec/render.tsv) pins what every reader reads from the documents the render writes for these cases, and each runtime's translation test the big integer, which a fixture cannot spell. The `translate` object in [`tabnas.plugin.json`](tabnas.plugin.json) names it, with the shapes (a tree in, a tree out), the root it takes (`any`) and the loss lines a host prints, and its `translate.transduce` names the format's **transducer part**, [`alchemy/transduce.alc`](alchemy/transduce.alc): the document's JSON events from the zon grammar's rule passes, through which a host that reads parser events (dmog's `translate` and `run --grammar`) reads a document: the library's `transduce-tree` steps over json's spec for the containers and the keys, and its own scalar, since the reader's big integer, the object `{"$big": "<digits>"}` a token carries where a host's parser builds it so (its Rust reader always, dmog's TypeScript and Go parsers by a lex hook), is a record the declarative form cannot take, which the part yields as that object; every event is the one the walk of the grammar's value gives, a number's lexeme aside, and an enum literal is its name, since `enumTag`'s wrapping is made on the node after its close and reaches no pass. `npm run embed` in `ts/` copies the manifest, the render and the transducer into every runtime (`ts/src/translate.ts`, `go/translate/`, `rs/translate/`, which the Rust crate also serves as `render_text()` and `manifest_text()`), and each runtime's translation test holds the copies to the files, so change the file here and run the embed. The round trip that runs the render lives in the host, aless, since this repository does not depend on alchemy. |
 | [`zon-grammar.jsonic`](zon-grammar.jsonic) | **Single source of truth** for the grammar-rule alts (the `val`/`list`/`elem`/`pair` overrides), authored in jsonic syntax. |
 | [`ts/embed-grammar.js`](ts/embed-grammar.js) | Embeds `zon-grammar.jsonic` into **all three** runtimes, `src/zon.ts`, `go/zon.go` and `rs/src/lib.rs` (between `BEGIN/END EMBEDDED` markers), as a `grammarText` / `GRAMMAR_TEXT` string literal. Runs as the first half of `npm run build`. |
@@ -302,9 +326,11 @@ field-name test in [`ts/test/zon.test.ts`](ts/test/zon.test.ts) and
 ## The tabnas engine dependency
 
 This repo sits **above jsonic** in the stack, not directly above the bare
-engine. The packages are **published on npm** (`@tabnas/*`), and
-`package.json` names no `file:` path: the monorepo dev layout lives
-outside it (see "Two dev models" below).
+engine. The packages are **published** (`@tabnas/*` on npm,
+`github.com/tabnas/*/go` on the module proxy, `tabnas-*` on crates.io),
+and every port takes them as published: no manifest names a `file:` path,
+a `replace` or a Cargo `path`, and the linked layout for local work lives
+outside them (see "Two dev models" below).
 
 - TypeScript: `@tabnas/jsonic` and `@tabnas/parser` are both
   `peerDependencies` in `ts/package.json` (`">=0"`; that file is the
@@ -320,30 +346,31 @@ outside it (see "Two dev models" below).
   (`github.com/tabnas/{jsonic,json,parser}/go`, at the versions pinned in
   that file) with **no `replace`** — `go build`/`go test` resolve them
   from the module proxy.
-- Rust: `rs/Cargo.toml` takes `tabnas = { package = "tabnas-parser", path = "../../parser/rs" }`,
-  `tabnas-jsonic = { path = "../../jsonic/rs" }` (which takes
-  `tabnas-json` by path itself) and, for the tests,
-  `tabnas-support = { path = "../../support/rs" }` and
-  `tabnas-debug = { path = "../../debug/rs" }`. The crates are on
-  crates.io, but the committed manifest stays path-only, so a sibling
-  checkout is the only resolution;
-  `rs/Cargo.lock` is committed and `ci/rust/run.sh` holds it to the
-  manifest, exempting only the siblings' recorded versions.
+- Rust: `rs/Cargo.toml` takes `tabnas` (package `tabnas-parser`),
+  `tabnas-jsonic` (which brings `tabnas-json`) and, for the tests,
+  `tabnas-support` and `tabnas-debug`, all from crates.io.
+  `rs/Cargo.lock` is committed, and `ci/rust/run.sh` runs every cargo
+  command `--locked`, so the gate tests the resolution the lock records.
+  Until 10 December 2026 the manifest took these crates by path from
+  sibling checkouts, which the maintainer ruled wrong that day.
 
 **Two dev models:**
-- *Monorepo:* clone `jsonic` and `parser` (plus `json`, `debug`,
-  `railroad`) as siblings, build the TS halves (`cd parser/ts && npm
-  install && npm run build`, likewise `jsonic/ts`), then run admin's
-  `make link` after installing here: it symlinks
-  `ts/node_modules/@tabnas/*` to the checkouts without editing a tracked
-  file. CI (`.github/workflows/ci.yml`, through the org-shared workflow
-  it calls) does the same with `parser support debug json jsonic`,
-  linking each clone over its registry copy.
 - *Isolated single-repo checkout:* nothing extra to do. `npm install`
-  resolves the `"*"` devDependencies from the registry, so the build runs
-  against the published `@tabnas/*` packages. See
+  resolves the `"*"` devDependencies from the registry, `go` resolves
+  from the module proxy and cargo from crates.io, so every build runs
+  against the published packages. CI does exactly this:
+  `.github/workflows/ci.yml` passes the org-shared workflow no `deps`,
+  and `rust.yml` checks out this repository alone. See
   [`TEMPLATE.md` §4](TEMPLATE.md#4-dev-environment-realities) for the
   recipe.
+- *Linked, for local work across repositories:* clone `jsonic` and
+  `parser` (plus `json`, `debug`, `railroad`) as siblings, build the TS
+  halves (`cd parser/ts && npm install && npm run build`, likewise
+  `jsonic/ts`), then run admin's `make link` after installing here: it
+  symlinks `ts/node_modules/@tabnas/*` to the checkouts without editing a
+  tracked file. Nothing it links is committed, and a run against a link
+  says nothing of a release: a change in another repository arrives here
+  by its release.
 
 ## Authority and alignment rules
 
@@ -522,8 +549,8 @@ go test -v ./...       # plugin parse cases + test/spec fixtures + the zig
                        # reference corpora (TestMain generates them first)
 ```
 
-Rust (from `rs/`; needs `../../parser`, `../../json`, `../../jsonic`,
-`../../support` and `../../debug` checked out):
+Rust (from `rs/`; cargo fetches every crate from crates.io, at the
+versions `rs/Cargo.lock` records):
 
 ```bash
 cargo build --all-targets
@@ -532,8 +559,9 @@ cargo clippy --all-targets --all-features -- -D warnings
 ```
 
 `make test-rs` from the repo root is the same thing; `ci/rust/run.sh` is
-the full Rust gate (adds `fmt --check`, the lockfile check and the MSRV
-pin), and `.github/workflows/rust.yml` is the workflow that runs it.
+the full Rust gate (adds `fmt --check`, `--locked` on every cargo
+command and the MSRV pin), and `.github/workflows/rust.yml` is the
+workflow that runs it.
 
 The zig reference corpora are generated automatically by all three runtimes
 before they grade — `pretest` in `ts/`, `TestMain` in `go/`,
@@ -810,8 +838,8 @@ re-dispatch.
 ### Never commit the local wiring
 
 Testing against unreleased siblings means symlinked `node_modules`,
-`replace` directives and a workspace. None of it may reach a commit, and
-`git add -A` is how it does:
+`replace` directives, a workspace and a Cargo `path`. None of it may
+reach a commit, and `git add -A` is how it does:
 
 - `go mod edit -replace …=/abs/path` — CI reports it as `replacement
   directory /… does not exist`.
@@ -925,21 +953,21 @@ it resolves debug dynamically and **skips** when absent (set
 - and that the model is JSON-serialisable and round-trips.
 
 `rs/tests/debug_model_test.rs` is the Rust half: `tabnas-debug` is a
-dev-dependency on the sibling checkout, so `cargo test` runs it, and it
+dev-dependency from crates.io, so `cargo test` always runs it, and it
 asserts the same rule set, start rule, plugin entry and push edges off
 `tabnas_debug::model`, and that the grammar portion serialises and
-round-trips through JSON. It fails, never skips, when the checkout is
-absent, as every path dependency here does. There is no Go equivalent;
-that suite is self-contained.
+round-trips through JSON. It fails, never skips. There is no Go
+equivalent; that suite is self-contained.
 
 ## CI
 
 `.github/workflows/ci.yml` is a caller: it delegates to the org-shared
-`tabnas/.github/.github/workflows/polyglot-ci.yml@main` and passes
-`deps: "parser support debug json jsonic"`, the siblings that workflow
-git-clones and builds this repository against. The operating systems,
-the Node and Go versions and the steps live in that shared workflow,
-and are not restated here. It publishes nothing;
+`tabnas/.github/.github/workflows/polyglot-ci.yml@main` and passes no
+`deps`, so that workflow clones and links no other repository: the
+TypeScript job installs from npm and the Go job resolves from the module
+proxy, at the versions this repository's manifests name. The operating
+systems, the Node and Go versions and the steps live in that shared
+workflow, and are not restated here. It publishes nothing;
 `.github/workflows/release.yml` handles releases.
 
 It runs `npm test` in `ts/` and the Go tests in `go/`. Because
@@ -947,8 +975,8 @@ It runs `npm test` in `ts/` and the Go tests in `go/`. Because
 of `npm test`.
 
 The Rust gate, `.github/workflows/rust.yml` (see `ci/README.md`),
-clones `parser`, `json`, `jsonic`, `support` and `debug` beside the
-checkout and runs `ci/rust/run.sh` on the MSRV pinned in `rs/Cargo.toml`.
+checks out this repository alone and runs `ci/rust/run.sh` on the MSRV
+pinned in `rs/Cargo.toml`, with every crate from crates.io.
 
 ## Agent tooling
 

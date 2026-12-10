@@ -35,10 +35,8 @@ Both of these were staged here and now run from `.github/workflows/`:
   suite runs the other half of the gate (`ts/test/docs.test.js`).
 
 - **`rust.yml`**, the Rust gate: `ci/rust/run.sh` (formatting,
-  build, the shared fixtures, the zig reference corpora, doctests, clippy,
-  and a lockfile check that exempts only the sibling crates' versions) on
-  the MSRV pinned in `rs/Cargo.toml`. It clones `tabnas/parser`,
-  `tabnas/json`, `tabnas/jsonic`, `tabnas/support` and `tabnas/debug`
-  beside the checkout, because the committed manifest takes them as path
-  dependencies, although all of them are on crates.io.
+  build, the shared fixtures, the zig reference corpora, doctests and
+  clippy, each cargo command `--locked`) on the MSRV pinned in
+  `rs/Cargo.toml`. It checks out this repository alone, and cargo takes
+  every crate from crates.io, at the versions `rs/Cargo.lock` records.
   `make test-rs` is the fast local loop; the script is what CI runs.
