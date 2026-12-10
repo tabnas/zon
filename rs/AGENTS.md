@@ -24,12 +24,12 @@ and this file only covers what is specific to this crate.
 | `translate/` | the crate's copies of `../tabnas.plugin.json` and `../alchemy/render.alc`, which `include_str!` embeds; a packaged crate holds nothing outside `rs/`, so change the root file and run `npm run embed` in `ts/`, which copies it here |
 
 Crate `tabnas-zon`, library `tabnas_zon`. The engine (`tabnas`), the
-relaxed-JSON grammar (`tabnas-jsonic`, which itself takes `tabnas-json`
-by path), the fixture runner (`tabnas-support`, dev only) and the
-introspection plugin (`tabnas-debug`, dev only) are **path dependencies
-on sibling checkouts** (`../../parser/rs`, `../../jsonic/rs`,
-`../../json/rs`, `../../support/rs`, `../../debug/rs`). They are on
-crates.io, but the committed manifest names them by path alone.
+relaxed-JSON grammar (`tabnas-jsonic`, which brings `tabnas-json` with
+it), the fixture runner (`tabnas-support`, dev only) and the
+introspection plugin (`tabnas-debug`, dev only) come **from crates.io**,
+at the versions `Cargo.lock` records; until 10 December 2026 they were
+path dependencies on sibling checkouts, which the maintainer ruled wrong
+that day.
 
 ```bash
 cargo build --all-targets
@@ -39,8 +39,8 @@ cargo fmt
 ```
 
 `make test-rs` from the repository root is the fast loop; `ci/rust/run.sh`
-is the full gate and adds `fmt --check`, the lockfile check and the MSRV
-pin.
+is the full gate and adds `fmt --check`, `--locked` on every cargo
+command and the MSRV pin.
 
 ## The grammar is embedded text, parsed at run time
 

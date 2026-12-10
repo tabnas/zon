@@ -119,27 +119,15 @@ crates.io. The engine's package is `tabnas-parser`, imported in code as
 cargo add tabnas-zon tabnas-jsonic tabnas-parser
 ```
 
-To build from source instead, as this repository does, all of them are
-consumed as **sibling checkouts**, the standard tabnas development model. Clone
-`https://github.com/tabnas/parser`, `https://github.com/tabnas/json` and
-`https://github.com/tabnas/jsonic` next to this repository and point at
-them:
-
-```toml
-[dependencies]
-tabnas-zon = { path = "../zon/rs" }
-tabnas-jsonic = { path = "../jsonic/rs" }
-tabnas = { package = "tabnas-parser", path = "../parser/rs" }
-```
-
 All three entries are needed. A crate's dependencies are not passed on to
 its dependents, so `tabnas-zon` alone does not put `tabnas` or
 `tabnas-jsonic` in your extern prelude, and the examples above that name
 `tabnas_jsonic::make` would not resolve. Only `ZonError` is re-exported.
-The `json` checkout is needed because `tabnas-jsonic` takes it by path.
-The test suite additionally needs `https://github.com/tabnas/support`,
-for the shared fixture runner, and `https://github.com/tabnas/debug`,
-for the composition test, beside the repository.
+
+In this repository, `Cargo.toml` takes the engine and the jsonic grammar
+from crates.io in the same way, and the test suite takes two more crates
+from crates.io as dev-dependencies: `tabnas-support`, for the shared
+fixture runner, and `tabnas-debug`, for the composition test.
 
 ## Differences from the canonical TypeScript
 
@@ -223,15 +211,17 @@ language has no type for:
 ## Build and test
 
 The engine, the JSON core, the relaxed-JSON grammar, the fixture runner
-and the debug plugin are path dependencies on sibling checkouts, so there
-is nothing to fetch by hand:
+and the debug plugin come from crates.io, at the versions `Cargo.lock`
+records, so the suite runs with nothing checked out beside this
+repository:
 
 ```bash
 cargo test --all-targets && cargo test --doc
 ```
 
 Or, from the repository root, `make test-rs`. For what CI would say,
-including formatting and the lockfile check, run `ci/rust/run.sh`.
+including formatting and `--locked` on every cargo command, run
+`ci/rust/run.sh`.
 
 The suite runs every shared `../test/spec/*.tsv` fixture, the same files
 the TypeScript and Go suites run, building a fresh parser for each row's
